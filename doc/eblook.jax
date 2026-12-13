@@ -183,7 +183,7 @@ https://github.com/deton/eblook.vim#eb%E3%83%A9%E3%82%A4%E3%83%96%E3%83%A9%E3%83
 検索で見つかった見出しの一覧がentryウィンドウに表示されます。
 最初の見出しの内容がcontentウィンドウに表示されます。
 
-entryウィンドウでj,kキーでカーソルを移動して、<CR>を押すと
+entryウィンドウで<Tab>,<S-Tab>で見出しを選択して、<CR>を押すと
 その行の見出しの内容をcontentウィンドウに表示します。
 <Space>,<BS>でcontentウィンドウのPageDown,PageUpができます。
 
@@ -227,6 +227,8 @@ entryウィンドウでの操作				*eblook-usage-entry*
 -----------------------
 
 <CR>                カーソル行のentryに対応するcontentを表示する
+j, k                contentを1行スクロールする
+<Tab>, <S-Tab>      次、前の見出しに移動する
 J                   カーソルを下の行に移動してcontentを表示する
 K                   カーソルを上の行に移動してcontentを表示する
 <Space>             contentウィンドウでPageDownを行う
@@ -241,12 +243,18 @@ R                   reference一覧を表示する
 <C-P>               検索履歴中の一つ前のバッファを表示する
 <C-N>               検索履歴中の一つ次のバッファを表示する
 o                   contentウィンドウを最大化する
-r                   contentウィンドウ最大化前のウィンドウ高さに復元する
-O                   contentウィンドウ内の長い行を|gq|で整形する
+r                   o または O で最大化する前のレイアウトに戻す
+O                   entryウィンドウを最大化する
+f, b                contentを1ページ進める、戻す
+d, u                contentを半ページ進める、戻す
+g, G                contentの先頭、末尾に移動する
+H, L                検索履歴を戻る、進む
+<Esc>               q と同じ
 
 contentウィンドウでの操作			*eblook-usage-content*
 -------------------------
 
+J, K                次、前の見出しを表示し、contentに留まる
 <CR>                カーソル位置もしくは[count]で指定するreferenceを表示する
 <Space>             PageDownを行う
 <BS>                PageUpを行う
@@ -262,8 +270,13 @@ R                   reference一覧を表示する
 <C-P>               検索履歴中の一つ前のバッファを表示する
 <C-N>               検索履歴中の一つ次のバッファを表示する
 o                   contentウィンドウを最大化する
-r                   contentウィンドウ最大化前のウィンドウ高さに復元する
-O                   contentウィンドウ内の長い行を|gq|で整形する
+r                   o または O で最大化する前のレイアウトに戻す
+O                   entryウィンドウを最大化する
+f, b                contentを1ページ進める、戻す
+d, u                contentを半ページ進める、戻す
+g, G                contentの先頭、末尾に移動する
+H, L                検索履歴を戻る、進む
+<Esc>               q と同じ
 x                   カーソル位置か[count]で指定する画像・音声・動画を表示・再生
 
 ==============================================================================

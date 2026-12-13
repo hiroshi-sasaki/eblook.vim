@@ -104,13 +104,13 @@ if !exists('eblook_viewers')
       \'mpg': ' start ""',
     \}
   else
-    " XXX: mailcapを読み込んで設定する?
+    let s:viewer = has('macunix') ? '/usr/bin/open %s' : 'xdg-open %s &'
     let eblook_viewers = {
-      \'jpeg': 'xdg-open %s &',
-      \'bmp': 'xdg-open %s &',
-      \'pbm': 'xdg-open %s &',
-      \'wav': 'xdg-open %s &',
-      \'mpg': 'xdg-open %s &',
+      \'jpeg': s:viewer,
+      \'bmp': s:viewer,
+      \'pbm': s:viewer,
+      \'wav': s:viewer,
+      \'mpg': s:viewer,
     \}
   endif
 endif
@@ -238,7 +238,7 @@ function! s:Entry_BufEnter()
   nnoremap <buffer> <nowait> <silent> K k:call <SID>GetContent(0)<CR>
   nnoremap <buffer> <nowait> <silent> <Space> :call <SID>ScrollContent(1)<CR>
   nnoremap <buffer> <nowait> <silent> <BS> :call <SID>ScrollContent(0)<CR>
-  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeContentHeight(1)<CR>
+  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeWindow(0, 1)<CR>
   nnoremap <buffer> <nowait> <silent> p :call <SID>GoWindow(0)<CR>
   nnoremap <buffer> <nowait> <silent> <Esc> :call <SID>Quit()<CR>
   nnoremap <buffer> <nowait> <silent> R :<C-U>call <SID>ListReferences(v:count)<CR>
@@ -258,9 +258,8 @@ function! s:Entry_BufEnter()
   nnoremap <buffer> <nowait> <silent> b :call <SID>ScrollContent(0)<CR>
   nnoremap <buffer> <nowait> <silent> d :call <SID>ScrollHalfContent(1)<CR>
   nnoremap <buffer> <nowait> <silent> u :call <SID>ScrollHalfContent(0)<CR>
-  " Make only the windows within the split equal (https://stackoverflow.com/a/45591177/7388892)
-  nnoremap <buffer> <nowait> <silent> r :new \| q<CR>
-  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeEntryHeight()<CR>
+  nnoremap <buffer> <nowait> <silent> r :call <SID>RestoreLayout()<CR>
+  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeWindow(1, 1)<CR>
   nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>
   nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>
   nnoremap <buffer> <nowait> <silent> j :call <SID>ScrollOneLine(1)<CR>
@@ -298,8 +297,7 @@ function! s:Content_BufEnter()
   nnoremap <buffer> <nowait> <silent> <BS> <PageUp>
   nnoremap <buffer> <nowait> <silent> <Tab> :call search('<\d\+[\|!]')<CR>
   nnoremap <buffer> <nowait> <silent> <S-Tab> :call search('<\d\+[\|!]', 'b')<CR>
-  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeContentHeight(0)<CR>
-  nnoremap <buffer> <nowait> <silent> O :call <SID>GetContentSub(1)<CR>
+  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeWindow(0, 0)<CR>
   nnoremap <buffer> <nowait> <silent> p :call <SID>GoWindow(1)<CR>
   nnoremap <buffer> <nowait> <silent> <Esc> :call <SID>Quit()<CR>
   nnoremap <buffer> <nowait> <silent> R :<C-U>call <SID>FollowReference(v:count, 1)<CR>
@@ -322,15 +320,14 @@ function! s:Content_BufEnter()
   nnoremap <buffer> <nowait> <silent> b <PageUp>
   nnoremap <buffer> <nowait> <silent> d <C-D>
   nnoremap <buffer> <nowait> <silent> u <C-U>
-  " Make only the windows within the split equal (https://stackoverflow.com/a/45591177/7388892)
-  nnoremap <buffer> <nowait> <silent> r :new \| q<CR>
-  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeEntryHeight()<CR>
-  nnoremap <buffer> <nowait> <silent> J <C-W>jj:call <SID>GetContent(0)<CR><C-W>k
-  nnoremap <buffer> <nowait> <silent> K <C-W>jk:call <SID>GetContent(0)<CR><C-W>k
-  nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>
-  nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>
-  nnoremap <buffer> <nowait> <silent> g :call <SID>Top()<CR>
-  nnoremap <buffer> <nowait> <silent> G :call <SID>Bottom()<CR>
+  nnoremap <buffer> <nowait> <silent> r :call <SID>RestoreLayout()<CR>
+  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeWindow(1, 1)<CR>
+  nnoremap <buffer> <nowait> <silent> J :call <SID>AdjacentEntry(1)<CR>
+  nnoremap <buffer> <nowait> <silent> K :call <SID>AdjacentEntry(-1)<CR>
+  nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> g gg
+  nnoremap <buffer> <nowait> <silent> G G
   nnoremap <buffer> <nowait> <silent> q :call <SID>Quit()<CR>
 endfunction
 
@@ -609,11 +606,14 @@ endfunction
 
 " eblookプログラムを実行する
 function! s:ExecuteEblook()
-  " ++encを指定しないとEUCでの短い出力をCP932と誤認識することがある
-  silent execute 'read! ++enc=' . g:eblookenc . ' "' . g:eblookprg . '" ' . s:eblookopt . ' < "' . s:cmdfile . '"'
-  "if &encoding !=# g:eblookenc
-  "  let &fileencoding = &encoding
-  "endif
+  let cmd = shellescape(g:eblookprg) . ' ' . s:eblookopt . ' < ' . shellescape(s:cmdfile)
+  if has('nvim')
+    " Neovim's :read! inserts shell output without converting ++enc.
+    let output = iconv(system(cmd), g:eblookenc, &encoding)
+    call append(line('.'), split(substitute(output, '\n$', '', ''), "\n", 1))
+  else
+    silent execute 'read! ++enc=' . g:eblookenc . ' ' . cmd
+  endif
 
   silent! :g/^Warning: you should specify a book directory first$/d _
 endfunction
@@ -1239,9 +1239,6 @@ endfunction
 function! s:SelectReference(count)
   if a:count > 0
     let index = a:count
-    if a:count > len(b:contentrefs)
-      let index = len(b:contentrefs)
-    endif
   else
     let index = s:GetIndex('<\zs\d\+\ze[|!]')
     if strlen(index) == 0
@@ -1316,6 +1313,11 @@ function! s:FollowReference(count, withentrybuf)
   endif
   let dnum = b:dictnum
   let contentrefs = b:contentrefs
+  let ref = get(contentrefs, max([1, a:count]) - 1)
+  if type(ref) != type([])
+    call s:GoWindow(!on_contentbuf)
+    return -1
+  endif
   let contentcaption = b:caption
   let title = b:dtitle
 
@@ -1347,14 +1349,6 @@ function! s:FollowReference(count, withentrybuf)
   endif
   let b:dictnum = dnum
   let b:dtitle = title
-  let i = a:count
-  if i < 1
-    let i = 1
-  endif
-  let ref = get(contentrefs, i - 1)
-  if type(ref) != type([])
-    return -1
-  endif
   let b:refid = ref[0]
   let b:caption = ref[1]
 
@@ -1539,6 +1533,7 @@ endfunction
 
 " entryウィンドウとcontentウィンドウを隠す
 function! s:Quit()
+  unlet! t:eblook_layout
   if has("gui_running")
     unmenu PopUp.[eblook]\ Back
     unmenu PopUp.[eblook]\ Forward
@@ -1586,62 +1581,24 @@ endfunction
 
 " contentウィンドウの高さを最大化する
 " @param on_entry_buf 1:entryウィンドウ上で実行, 0:contentウィンドウ上で実行
-function! s:MaximizeContentHeight(on_entry_buf)
-  if a:on_entry_buf == 0
-    call s:GoWindow(1)
+function! s:MaximizeWindow(entry, return_to_entry)
+  let layout = winlayout()
+  if !exists('t:eblook_layout') || t:eblook_layout.windows != layout
+    let t:eblook_layout = {'windows': layout, 'restore': winrestcmd()}
   endif
-  " entryウィンドウのwinheightを保存
-  if !exists('b:winheight')
-    let b:winheight = winheight(0)
-  endif
-  if s:GoWindow(0) < 0
-    return
-  endif
-  " contentウィンドウのwinheightを保存
-  if !exists('b:winheight')
-    let b:winheight = winheight(0)
-  endif
-  resize
-  call s:GoWindow(a:on_entry_buf)
-endfunction
-
-" entryバッファとcontentバッファの高さを復元する
-" @param on_entry_buf 1:entryウィンドウ上で実行, 0:contentウィンドウ上で実行
-function! s:LoadWinHeights(on_entry_buf)
-  if a:on_entry_buf == 0 || s:GoWindow(0) >= 0
-    call s:LoadContentWinHeight()
-  endif
-  if s:GoWindow(1) >= 0
-    " LoadContentWinHeightでウィンドウ最大化の可能性があるので、その後で実行
-    call s:LoadEntryWinHeight()
-  endif
-  call s:GoWindow(a:on_entry_buf)
-endfunction
-
-" contentウィンドウの高さを復元する
-function! s:LoadContentWinHeight()
-  if exists('b:winheight')
-    let content_winheight = b:winheight
-    unlet b:winheight
-  else
-    let content_winheight = g:eblook_contentwin_height
-  endif
-  if content_winheight == 0
+  if s:GoWindow(a:entry) >= 0
     resize
-  elseif content_winheight > 0
-    execute 'resize' content_winheight
+    call s:GoWindow(a:return_to_entry)
   endif
 endfunction
 
-" entryウィンドウの高さを復元する
-function! s:LoadEntryWinHeight()
-  if exists('b:winheight')
-    let entry_winheight = b:winheight
-    unlet b:winheight
-  else
-    let entry_winheight = g:eblook_entrywin_height
+function! s:RestoreLayout()
+  if exists('t:eblook_layout')
+    if t:eblook_layout.windows == winlayout()
+      execute t:eblook_layout.restore
+    endif
+    unlet t:eblook_layout
   endif
-  execute 'resize' entry_winheight
 endfunction
 
 " title文字列から辞書番号を返す
@@ -1687,7 +1644,13 @@ endfunction
 function! eblook#SetDictSkip(group, is_skip, ...)
   let dictlist = s:GetDictList(a:group)
   for dnum in a:000
-    let dictlist[dnum].skip = a:is_skip
+    if dnum !~# '^\d\+$' || str2nr(dnum) >= len(dictlist)
+      echoerr 'eblook-vim: invalid dictionary number: ' . dnum
+      return
+    endif
+  endfor
+  for dnum in a:000
+    let dictlist[str2nr(dnum)].skip = a:is_skip
   endfor
 endfunction
 
@@ -1791,27 +1754,12 @@ endfunction
 function! eblook#PasteDictList(group)
   let gr = s:ExpandDefaultGroup(a:group)
   let dictlist = s:GetDictList(gr)
-  let save_paste = &paste
-  let &paste = 1
-  execute 'normal! olet eblook_dictlist' . gr . " = [\<Esc>"
+  let lines = ['let eblook_dictlist' . gr . ' = [']
   for dict in dictlist
-    execute 'normal! o'
-      \ . "  \\{ 'title': '" . dict.title . "',\<CR>"
-      \ . "    \\'book': '" . dict.book . "',\<CR>"
-      \ . "    \\'name': '" . dict.name . "',\<Esc>"
-    if exists('dict.appendix')
-      execute 'normal! o'
-      \ . "    \\'appendix': '" . dict.appendix . "',\<Esc>"
-    endif
-    if exists('dict.skip')
-      execute 'normal! o'
-      \ . "    \\'skip': " . dict.skip . ",\<Esc>"
-    endif
-    execute 'normal! o'
-      \ . "  \\},\<Esc>"
+    call add(lines, '  \' . string(dict) . ',')
   endfor
-  execute 'normal! o\]' . "\<Esc>"
-  let &paste = save_paste
+  call add(lines, '\]')
+  call append(line('.'), lines)
 endfunction
 
 function! s:ScrollHalfContent(down)
@@ -1854,12 +1802,12 @@ function! s:ScrollOneLine(down)
   call s:GoWindow(1)
 endfunction
 
-function! s:MaximizeEntryHeight()
-  if s:GoWindow(1) < 0
-    return
+function! s:AdjacentEntry(offset)
+  if s:GoWindow(1) >= 0
+    call cursor(line('.') + a:offset, 1)
+    call s:GetContent(0)
+    call s:GoWindow(0)
   endif
-  wincmd _
-  call s:GoWindow(1)
 endfunction
 
 let &cpo = s:save_cpo
