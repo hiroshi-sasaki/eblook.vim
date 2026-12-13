@@ -1235,7 +1235,7 @@ function! s:SelectReference(count)
       return
     endif
   endif
-  call s:FollowReference(index, g:eblook_update_entrywin_by_contentwin_link)
+  call s:FollowReference(index, 0)
 endfunction
 
 " contentバッファ中のカーソル位置付近のrefpatを抽出して、
@@ -1295,8 +1295,9 @@ endfunction
 " referenceをリストアップしてentryバッファに表示し、
 " 指定されたreferenceの内容をcontentバッファに表示する。
 " @param count [count]で指定された、表示対象のreferenceのindex番号
-" @param {Number} withentrybuf entryバッファを作るかどうか
-function! s:FollowReference(count, withentrybuf)
+" @param {Number} list_refs Rでreference一覧に移動するかどうか
+function! s:FollowReference(count, list_refs)
+  let withentrybuf = a:list_refs || g:eblook_update_entrywin_by_contentwin_link
   let on_contentbuf = exists('b:dtitle')
   if s:GoWindow(0) < 0
     return
@@ -1311,10 +1312,10 @@ function! s:FollowReference(count, withentrybuf)
   let contentcaption = b:caption
   let title = b:dtitle
 
-  if s:NewBuffers(b:group, a:withentrybuf) < 0
+  if s:NewBuffers(b:group, withentrybuf) < 0
     return -1
   endif
-  if a:withentrybuf
+  if withentrybuf
     " contentバッファ内のreferenceリストを、entryバッファに表示
     let j = 0
     while j < len(contentrefs)
@@ -1343,7 +1344,7 @@ function! s:FollowReference(count, withentrybuf)
   let b:caption = ref[1]
 
   call s:GetContentSub(0)
-  if a:withentrybuf || !on_contentbuf
+  if a:list_refs
     call s:GoWindow(1)
   endif
 endfunction
