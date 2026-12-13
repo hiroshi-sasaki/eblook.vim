@@ -37,7 +37,7 @@ endif
 " (<Plug>EblookSearchと<Plug>EblookSearchInputにすると、
 "  <Plug>EblookSearchの方が|'timeout'|待ちになる)
 noremap <unique> <script> <Plug>EblookInput <SID>Input
-noremap <SID>Input :<C-U>call eblook#SearchInput(v:count, g:eblook_group, 0)<CR>
+noremap <SID>Input :<C-U>call eblook#SearchInput(v:count, get(g:, 'eblook_group', 1), 0)<CR>
 nnoremap <unique> <script> <Plug>EblookSearch <SID>SearchN
 nnoremap <silent> <SID>SearchN :<C-U>call eblook#Search(v:count, expand('<cword>'), 0)<CR>
 vnoremap <unique> <script> <Plug>EblookSearch <SID>SearchV

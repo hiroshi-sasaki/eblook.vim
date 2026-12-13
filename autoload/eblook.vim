@@ -514,18 +514,9 @@ endfunction
 " @param dictlist 対象の辞書グループ
 " @param {String} word 検索する単語
 function! s:RedirSearchCommand(dictlist, word)
-  if s:OpenWindow('1new') < 0
-    return -1
-  endif
-  setlocal noswapfile
-  if has('persistent_undo')
-    setlocal noundofile
-  endif
-  setlocal nobuflisted
-  setlocal wrapmargin=0 textwidth=0 formatoptions-=a
-  execute 'normal! iset max-hits ' . g:eblook_max_hits . "\<Esc>"
+  let commands = ['set max-hits ' . g:eblook_max_hits]
   if s:IsEblookDecorate()
-    execute 'normal! oset decorate-mode on' . "\<Esc>"
+    call add(commands, 'set decorate-mode on')
   endif
   let prev_book = ''
   let i = 0
@@ -536,23 +527,22 @@ function! s:RedirSearchCommand(dictlist, word)
       continue
     endif
     if exists('dict.book') && dict.book !=# prev_book
-      execute 'normal! obook ' . s:MakeBookArgument(dict) . "\<Esc>"
+      call add(commands, 'book ' . s:MakeBookArgument(dict))
       let prev_book = dict.book
     endif
-    execute 'normal! oselect ' . dict.name . "\<CR>"
-      \ . 'set prompt "eblook-' . i . '> "' . "\<CR>"
-      \ . 'search "' . a:word . '"' . "\<CR>\<Esc>"
-    let i = i + 1
+    call add(commands, 'select ' . dict.name)
+    call add(commands, 'set prompt "eblook-' . i . '> "')
+    call add(commands, 'search "' . a:word . '"')
+    let i += 1
   endwhile
-  try
-    silent execute 'write! ++enc=' . g:eblookenc . ' ' . s:cmdfile
-  catch /^Vim\%((\a\+)\)\=:E513/
+
+  let request = join(commands, "\n")
+  let encoded = iconv(request, &encoding, g:eblookenc)
+  if empty(encoded) || iconv(encoded, g:eblookenc, &encoding) !=# request
     echomsg 'eblook-vim: 検索語をeblookenc(' . g:eblookenc . ')に変換できないため中断: ' . a:word
-    bwipeout!
     return -1
-  endtry
-  bwipeout!
-  return 0
+  endif
+  return writefile(split(encoded, "\n", 1), s:cmdfile)
 endfunction
 
 " 指定された辞書グループの辞書リストを取得する
@@ -964,7 +954,7 @@ function! s:LoadGaijiMapFile(dict)
     endif
     let gaijimap[gaiji] = [unicode, ascii]
   endfor
-  bwipeout!
+  close
   call s:RestoreWinHeights(save_winheights)
   return gaijimap
 endfunction
