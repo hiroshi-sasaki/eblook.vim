@@ -30,9 +30,6 @@ scriptencoding utf-8
 let s:save_cpo = &cpo
 set cpo&vim
 
-" Save the original timeoutlen
-let s:save_timeoutlen = &timeoutlen
-
 " entryウィンドウの行数
 if !exists('eblook_entrywin_height')
   let eblook_entrywin_height = 4
@@ -171,12 +168,6 @@ augroup Eblook
 autocmd!
 execute "autocmd BufEnter " . s:entrybufname . "* call <SID>Entry_BufEnter()"
 execute "autocmd BufEnter " . s:contentbufname . "* call <SID>Content_BufEnter()"
-autocmd WinEnter * if &filetype != "eblook"
-                            \ | let &timeoutlen = s:save_timeoutlen
-                            \ | endif
-autocmd WinEnter * if &filetype == "eblook"
-                            \ | set timeoutlen=0
-                            \ | endif
 augroup END
 
 " eblook-vim-1.0.5までの辞書指定形式を読み込む
@@ -242,47 +233,45 @@ function! s:Entry_BufEnter()
   else
     setlocal statusline=
   endif
-  nnoremap <buffer> <silent> <CR> :<C-U>call <SID>GetContent(v:count)<CR>
-  nnoremap <buffer> <silent> J j:call <SID>GetContent(0)<CR>
-  nnoremap <buffer> <silent> K k:call <SID>GetContent(0)<CR>
-  nnoremap <buffer> <silent> <Space> :call <SID>ScrollContent(1)<CR>
-  nnoremap <buffer> <silent> <BS> :call <SID>ScrollContent(0)<CR>
-  nnoremap <buffer> <silent> o :call <SID>MaximizeContentHeight(1)<CR>
-  nnoremap <buffer> <silent> p :call <SID>GoWindow(0)<CR>
-  nnoremap <buffer> <silent> <Esc> :call <SID>Quit()<CR>
-  nnoremap <buffer> <silent> R :<C-U>call <SID>ListReferences(v:count)<CR>
-  nnoremap <buffer> <silent> s :<C-U>call eblook#SearchInput(v:count, b:group, 0)<CR>
-  nnoremap <buffer> <silent> S :<C-U>call <SID>SearchOtherGroup(v:count, b:group)<CR>
-  nnoremap <buffer> <silent> <C-P> :call <SID>History(-1)<CR>
-  nnoremap <buffer> <silent> <C-N> :call <SID>History(1)<CR>
-  nnoremap <buffer> <silent> <Tab> :call search("\t")<CR>
-  nnoremap <buffer> <silent> <S-Tab> :call search("\t", 'b')<CR>
+  nnoremap <buffer> <nowait> <silent> <CR> :<C-U>call <SID>GetContent(v:count)<CR>
+  nnoremap <buffer> <nowait> <silent> J j:call <SID>GetContent(0)<CR>
+  nnoremap <buffer> <nowait> <silent> K k:call <SID>GetContent(0)<CR>
+  nnoremap <buffer> <nowait> <silent> <Space> :call <SID>ScrollContent(1)<CR>
+  nnoremap <buffer> <nowait> <silent> <BS> :call <SID>ScrollContent(0)<CR>
+  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeContentHeight(1)<CR>
+  nnoremap <buffer> <nowait> <silent> p :call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> <Esc> :call <SID>Quit()<CR>
+  nnoremap <buffer> <nowait> <silent> R :<C-U>call <SID>ListReferences(v:count)<CR>
+  nnoremap <buffer> <nowait> <silent> s :<C-U>call eblook#SearchInput(v:count, b:group, 0)<CR>
+  nnoremap <buffer> <nowait> <silent> S :<C-U>call <SID>SearchOtherGroup(v:count, b:group)<CR>
+  nnoremap <buffer> <nowait> <silent> <C-P> :call <SID>History(-1)<CR>
+  nnoremap <buffer> <nowait> <silent> <C-N> :call <SID>History(1)<CR>
+  nnoremap <buffer> <nowait> <silent> <Tab> :call search("\t")<CR>
+  nnoremap <buffer> <nowait> <silent> <S-Tab> :call search("\t", 'b')<CR>
   if has("gui_running")
-    nnoremap <buffer> <silent> <2-LeftMouse> :call <SID>GetContent(0)<CR>
-    nnoremap <buffer> <silent> <C-RightMouse> :call <SID>History(-1)<CR>
-    nnoremap <buffer> <silent> <C-LeftMouse> :call <SID>History(1)<CR>
+    nnoremap <buffer> <nowait> <silent> <2-LeftMouse> :call <SID>GetContent(0)<CR>
+    nnoremap <buffer> <nowait> <silent> <C-RightMouse> :call <SID>History(-1)<CR>
+    nnoremap <buffer> <nowait> <silent> <C-LeftMouse> :call <SID>History(1)<CR>
   endif
   setlocal norelativenumber
-  nnoremap <buffer> <silent> f :call <SID>ScrollContent(1)<CR>
-  nnoremap <buffer> <silent> b :call <SID>ScrollContent(0)<CR>
-  nnoremap <buffer> <silent> d :call <SID>ScrollHalfContent(1)<CR>
-  nnoremap <buffer> <silent> u :call <SID>ScrollHalfContent(0)<CR>
+  nnoremap <buffer> <nowait> <silent> f :call <SID>ScrollContent(1)<CR>
+  nnoremap <buffer> <nowait> <silent> b :call <SID>ScrollContent(0)<CR>
+  nnoremap <buffer> <nowait> <silent> d :call <SID>ScrollHalfContent(1)<CR>
+  nnoremap <buffer> <nowait> <silent> u :call <SID>ScrollHalfContent(0)<CR>
   " Make only the windows within the split equal (https://stackoverflow.com/a/45591177/7388892)
-  nnoremap <buffer> <silent> r :new \| q<CR>
-  nnoremap <buffer> <silent> O :call <SID>MaximizeEntryHeight()<CR>
-  nnoremap <buffer> <silent> H :call <SID>History(-1)<CR>
-  nnoremap <buffer> <silent> L :call <SID>History(1)<CR>
-  nnoremap <buffer> <silent> j :call <SID>ScrollOneLine(1)<CR>
-  nnoremap <buffer> <silent> k :call <SID>ScrollOneLine(0)<CR>
-  nnoremap <buffer> <silent> g :call <SID>Top()<CR>
-  nnoremap <buffer> <silent> G :call <SID>Bottom()<CR>
-  nnoremap <buffer> <silent> q :call <SID>Quit()<CR>
+  nnoremap <buffer> <nowait> <silent> r :new \| q<CR>
+  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeEntryHeight()<CR>
+  nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>
+  nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>
+  nnoremap <buffer> <nowait> <silent> j :call <SID>ScrollOneLine(1)<CR>
+  nnoremap <buffer> <nowait> <silent> k :call <SID>ScrollOneLine(0)<CR>
+  nnoremap <buffer> <nowait> <silent> g :call <SID>Top()<CR>
+  nnoremap <buffer> <nowait> <silent> G :call <SID>Bottom()<CR>
+  nnoremap <buffer> <nowait> <silent> q :call <SID>Quit()<CR>
 endfunction
 
 " contentバッファに入った時に実行。set nobuflistedする。
 function! s:Content_BufEnter()
-  " Fires immediately (e.g., 'd')
-  set timeoutlen=0
   set buftype=nofile
   set bufhidden=hide
   set noswapfile
@@ -303,25 +292,25 @@ function! s:Content_BufEnter()
   else
     setlocal statusline=
   endif
-  nnoremap <buffer> <silent> <CR> :<C-U>call <SID>SelectReference(v:count)<CR>
-  nnoremap <buffer> <silent> x :<C-U>call <SID>ShowMedia(v:count)<CR>
-  nnoremap <buffer> <silent> <Space> <PageDown>
-  nnoremap <buffer> <silent> <BS> <PageUp>
-  nnoremap <buffer> <silent> <Tab> :call search('<\d\+[\|!]')<CR>
-  nnoremap <buffer> <silent> <S-Tab> :call search('<\d\+[\|!]', 'b')<CR>
-  nnoremap <buffer> <silent> o :call <SID>MaximizeContentHeight(0)<CR>
-  nnoremap <buffer> <silent> O :call <SID>GetContentSub(1)<CR>
-  nnoremap <buffer> <silent> p :call <SID>GoWindow(1)<CR>
-  nnoremap <buffer> <silent> <Esc> :call <SID>Quit()<CR>
-  nnoremap <buffer> <silent> R :<C-U>call <SID>FollowReference(v:count, 1)<CR>
-  nnoremap <buffer> <silent> s :<C-U>call eblook#SearchInput(v:count, b:group, 0)<CR>
-  nnoremap <buffer> <silent> S :<C-U>call <SID>SearchOtherGroup(v:count, b:group)<CR>
-  nnoremap <buffer> <silent> <C-P> :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
-  nnoremap <buffer> <silent> <C-N> :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> <CR> :<C-U>call <SID>SelectReference(v:count)<CR>
+  nnoremap <buffer> <nowait> <silent> x :<C-U>call <SID>ShowMedia(v:count)<CR>
+  nnoremap <buffer> <nowait> <silent> <Space> <PageDown>
+  nnoremap <buffer> <nowait> <silent> <BS> <PageUp>
+  nnoremap <buffer> <nowait> <silent> <Tab> :call search('<\d\+[\|!]')<CR>
+  nnoremap <buffer> <nowait> <silent> <S-Tab> :call search('<\d\+[\|!]', 'b')<CR>
+  nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeContentHeight(0)<CR>
+  nnoremap <buffer> <nowait> <silent> O :call <SID>GetContentSub(1)<CR>
+  nnoremap <buffer> <nowait> <silent> p :call <SID>GoWindow(1)<CR>
+  nnoremap <buffer> <nowait> <silent> <Esc> :call <SID>Quit()<CR>
+  nnoremap <buffer> <nowait> <silent> R :<C-U>call <SID>FollowReference(v:count, 1)<CR>
+  nnoremap <buffer> <nowait> <silent> s :<C-U>call eblook#SearchInput(v:count, b:group, 0)<CR>
+  nnoremap <buffer> <nowait> <silent> S :<C-U>call <SID>SearchOtherGroup(v:count, b:group)<CR>
+  nnoremap <buffer> <nowait> <silent> <C-P> :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> <C-N> :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
   if has("gui_running")
-    nnoremap <buffer> <silent> <2-LeftMouse> :call <SID>SelectReference(v:count)<CR>
-    nnoremap <buffer> <silent> <C-RightMouse> :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
-    nnoremap <buffer> <silent> <C-LeftMouse> :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
+    nnoremap <buffer> <nowait> <silent> <2-LeftMouse> :call <SID>SelectReference(v:count)<CR>
+    nnoremap <buffer> <nowait> <silent> <C-RightMouse> :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
+    nnoremap <buffer> <nowait> <silent> <C-LeftMouse> :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
     menu .1 PopUp.[eblook]\ Back :call <SID>History(-1)<CR>:call <SID>GoWindow(0)<CR>
     menu .2 PopUp.[eblook]\ Forward :call <SID>History(1)<CR>:call <SID>GoWindow(0)<CR>
     menu .3 PopUp.[eblook]\ SearchVisual :<C-U>call eblook#SearchVisual(v:count)<CR>
@@ -329,20 +318,20 @@ function! s:Content_BufEnter()
   endif
   setlocal nonumber
   setlocal norelativenumber
-  nnoremap <buffer> <silent> f <PageDown>
-  nnoremap <buffer> <silent> b <PageUp>
-  nnoremap <buffer> <silent> d <C-D>
-  nnoremap <buffer> <silent> u <C-U>
+  nnoremap <buffer> <nowait> <silent> f <PageDown>
+  nnoremap <buffer> <nowait> <silent> b <PageUp>
+  nnoremap <buffer> <nowait> <silent> d <C-D>
+  nnoremap <buffer> <nowait> <silent> u <C-U>
   " Make only the windows within the split equal (https://stackoverflow.com/a/45591177/7388892)
-  nnoremap <buffer> <silent> r :new \| q<CR>
-  nnoremap <buffer> <silent> O :call <SID>MaximizeEntryHeight()<CR>
-  nnoremap <buffer> <silent> J <C-W>jj:call <SID>GetContent(0)<CR><C-W>k
-  nnoremap <buffer> <silent> K <C-W>jk:call <SID>GetContent(0)<CR><C-W>k
-  nnoremap <buffer> <silent> H :call <SID>History(-1)<CR>
-  nnoremap <buffer> <silent> L :call <SID>History(1)<CR>
-  nnoremap <buffer> <silent> g :call <SID>Top()<CR>
-  nnoremap <buffer> <silent> G :call <SID>Bottom()<CR>
-  nnoremap <buffer> <silent> q :call <SID>Quit()<CR>
+  nnoremap <buffer> <nowait> <silent> r :new \| q<CR>
+  nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeEntryHeight()<CR>
+  nnoremap <buffer> <nowait> <silent> J <C-W>jj:call <SID>GetContent(0)<CR><C-W>k
+  nnoremap <buffer> <nowait> <silent> K <C-W>jk:call <SID>GetContent(0)<CR><C-W>k
+  nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>
+  nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>
+  nnoremap <buffer> <nowait> <silent> g :call <SID>Top()<CR>
+  nnoremap <buffer> <nowait> <silent> G :call <SID>Bottom()<CR>
+  nnoremap <buffer> <nowait> <silent> q :call <SID>Quit()<CR>
 endfunction
 
 " プロンプトを出して、ユーザから入力された文字列を検索する
@@ -1562,8 +1551,6 @@ function! s:Quit()
   if s:SelectWindowByName(s:entrybufname . s:entrybufindex) >= 0
     hide
   endif
-  " Restore timeoutlen
-  let &timeoutlen = s:save_timeoutlen
   call delete(s:cmdfile)
 endfunction
 
