@@ -237,7 +237,8 @@ q                   entryウィンドウとcontentウィンドウを閉じる
 s                   新しい単語を入力して検索する(<Leader><C-Y>と同じ)
                     検索対象の辞書グループ番号を[count]で指定可能
 S                   直前の検索語を[count]で指定する辞書グループで再検索する
-p                   contentウィンドウに移動する
+p                   contentウィンドウに移動し、表示範囲内の最初のreferenceに
+                    カーソルを合わせる。見つからない場合は現在位置を保つ
 R                   reference一覧を表示する
                     [count]でcontentウィンドウ内のreference番号を指定可能
 <C-P>               検索履歴中の一つ前のバッファを表示する

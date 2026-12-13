@@ -168,6 +168,8 @@ augroup Eblook
 autocmd!
 execute "autocmd BufEnter " . s:entrybufname . "* call <SID>Entry_BufEnter()"
 execute "autocmd BufEnter " . s:contentbufname . "* call <SID>Content_BufEnter()"
+execute "autocmd CursorMoved " . s:contentbufname . "* call <SID>RestoreScrollMargin(0)"
+execute "autocmd BufLeave " . s:contentbufname . "* call <SID>RestoreScrollMargin(1)"
 augroup END
 
 " eblook-vim-1.0.5までの辞書指定形式を読み込む
@@ -239,7 +241,7 @@ function! s:Entry_BufEnter()
   nnoremap <buffer> <nowait> <silent> <Space> :call <SID>ScrollContent(1)<CR>
   nnoremap <buffer> <nowait> <silent> <BS> :call <SID>ScrollContent(0)<CR>
   nnoremap <buffer> <nowait> <silent> o :call <SID>MaximizeWindow(0, 1)<CR>
-  nnoremap <buffer> <nowait> <silent> p :call <SID>GoWindow(0)<CR>
+  nnoremap <buffer> <nowait> <silent> p :call <SID>FirstVisibleReference()<CR>
   nnoremap <buffer> <nowait> <silent> <Esc> :call <SID>Quit()<CR>
   nnoremap <buffer> <nowait> <silent> R :<C-U>call <SID>ListReferences(v:count)<CR>
   nnoremap <buffer> <nowait> <silent> s :<C-U>call eblook#SearchInput(v:count, b:group, 0)<CR>
@@ -1567,6 +1569,44 @@ function! s:GoWindow(to_entry_buf)
     endif
   endif
   return 0
+endfunction
+
+function! s:RestoreScrollMargin(leaving)
+  if exists('w:eblook_link_pos') && (a:leaving || w:eblook_link_pos != [line('.'), col('.')])
+    let [&l:scrolloff, &l:sidescrolloff] = w:eblook_scroll_margin
+    unlet w:eblook_link_pos w:eblook_scroll_margin
+  endif
+endfunction
+
+function! s:FirstVisibleReference()
+  if s:GoWindow(0) < 0
+    return
+  endif
+  let view = winsaveview()
+  for lnum in range(line('w0'), line('w$'))
+    if foldclosed(lnum) >= 0
+      continue
+    endif
+    let text = getline(lnum)
+    let offset = match(text, '<\d\+[|!]')
+    while offset >= 0
+      if screenpos(win_getid(), lnum, offset + 1).row > 0
+        " Allow a link at the viewport edge to take focus without scrolling.
+        if !exists('w:eblook_link_pos')
+          let w:eblook_scroll_margin = [&l:scrolloff, &l:sidescrolloff]
+        endif
+        let w:eblook_link_pos = [lnum, offset + 1]
+        setlocal scrolloff=0 sidescrolloff=0
+        let view.lnum = lnum
+        let view.col = offset
+        let view.coladd = 0
+        let view.curswant = offset
+        call winrestview(view)
+        return
+      endif
+      let offset = match(text, '<\d\+[|!]', offset + 1)
+    endwhile
+  endfor
 endfunction
 
 " contentウィンドウの高さを最大化する
