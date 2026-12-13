@@ -258,7 +258,7 @@ function! s:Entry_BufEnter()
   nnoremap <buffer> <nowait> <silent> b :call <SID>ScrollContent(0)<CR>
   nnoremap <buffer> <nowait> <silent> d :call <SID>ScrollHalfContent(1)<CR>
   nnoremap <buffer> <nowait> <silent> u :call <SID>ScrollHalfContent(0)<CR>
-  nnoremap <buffer> <nowait> <silent> r :call <SID>RestoreLayout()<CR>
+  nnoremap <buffer> <nowait> <silent> r <C-W>=
   nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeWindow(1, 1)<CR>
   nnoremap <buffer> <nowait> <silent> H :call <SID>History(-1)<CR>
   nnoremap <buffer> <nowait> <silent> L :call <SID>History(1)<CR>
@@ -320,7 +320,7 @@ function! s:Content_BufEnter()
   nnoremap <buffer> <nowait> <silent> b <PageUp>
   nnoremap <buffer> <nowait> <silent> d <C-D>
   nnoremap <buffer> <nowait> <silent> u <C-U>
-  nnoremap <buffer> <nowait> <silent> r :call <SID>RestoreLayout()<CR>
+  nnoremap <buffer> <nowait> <silent> r <C-W>=
   nnoremap <buffer> <nowait> <silent> O :call <SID>MaximizeWindow(1, 1)<CR>
   nnoremap <buffer> <nowait> <silent> J :call <SID>AdjacentEntry(1)<CR>
   nnoremap <buffer> <nowait> <silent> K :call <SID>AdjacentEntry(-1)<CR>
@@ -1523,7 +1523,6 @@ endfunction
 
 " entryウィンドウとcontentウィンドウを隠す
 function! s:Quit()
-  unlet! t:eblook_layout
   if has("gui_running")
     unmenu PopUp.[eblook]\ Back
     unmenu PopUp.[eblook]\ Forward
@@ -1572,22 +1571,9 @@ endfunction
 " contentウィンドウの高さを最大化する
 " @param on_entry_buf 1:entryウィンドウ上で実行, 0:contentウィンドウ上で実行
 function! s:MaximizeWindow(entry, return_to_entry)
-  let layout = winlayout()
-  if !exists('t:eblook_layout') || t:eblook_layout.windows != layout
-    let t:eblook_layout = {'windows': layout, 'restore': winrestcmd()}
-  endif
   if s:GoWindow(a:entry) >= 0
     resize
     call s:GoWindow(a:return_to_entry)
-  endif
-endfunction
-
-function! s:RestoreLayout()
-  if exists('t:eblook_layout')
-    if t:eblook_layout.windows == winlayout()
-      execute t:eblook_layout.restore
-    endif
-    unlet t:eblook_layout
   endif
 endfunction
 
